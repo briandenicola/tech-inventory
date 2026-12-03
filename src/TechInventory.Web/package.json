@@ -27,7 +27,7 @@
     "@testing-library/user-event": "^14.6.13",
     "@types/eslint": "^9.6.1",
     "@types/node": "^26.6.11",
-    "@vite-pwa/sveltekit": "^1.1.0",
+    "@vite-pwa/sveltekit": "^2.0.5",
     "@vitest/ui": "^4.1.10",
     "axe-core": "^4.14.1",
     "eslint": "^9.17.0",

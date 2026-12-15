@@ -164,6 +164,42 @@ Startup validation rejects a pepper that is absent, not valid base64, shorter th
 sharing one secret between JWT signing and key verification means a leak of either
 compromises both.
 
+### Calling the API with a key
+
+Send the key in the `Authorization` header with the **`ApiKey`** scheme — not
+`Bearer`:
+
+```text
+Authorization: ApiKey <selector>.<secret>
+```
+
+```bash
+curl -H "Authorization: ApiKey $TECH_INVENTORY_API_KEY" \
+  "https://<host>/api/v1/categories?pageSize=200"
+```
+
+```powershell
+$h = @{ Authorization = "ApiKey $env:TECH_INVENTORY_API_KEY" }
+Invoke-RestMethod -Uri "https://<host>/api/v1/categories?pageSize=200" -Headers $h
+```
+
+`Bearer` is reserved for Entra and local JWTs. The `TechInventoryAuth` policy
+scheme routes on the header prefix (`ApiKeyCredentialRouting`), so a key sent as
+`Bearer <selector>.<secret>` is handed to a JWT handler, fails token validation,
+and never reaches the API key handler. A freshly created key fails exactly the same
+way, which makes this easy to misread as a broken or revoked key.
+
+#### Telling the 401s apart
+
+| Response body | What happened | Fix |
+|---|---|---|
+| `"code": "InvalidApiKey"`, `type` …`rfc7235#section-3.1` | The API key handler ran and rejected the key: unknown, wrong secret, expired, revoked, or the owner is deactivated or demoted to Viewer. The message is deliberately identical for all of these. | Check the key in **Settings → API keys**; create a new one if needed. Server logs name the actual reason against the selector. |
+| No `code` field, `type` …`rfc9110#section-15.5.2` | The request never reached the API key handler — almost always `Bearer` instead of `ApiKey`. | Change the scheme to `ApiKey`. |
+| `"code": "AmbiguousCredential"` | Both an `ApiKey` and a `Bearer` credential were sent (two headers or comma-joined). | Send exactly one. |
+
+If a key is ever pasted into a screenshot, chat, or ticket, revoke it and create a
+new one — the secret cannot be rotated in place.
+
 ### How a key is stored
 
 A key is `<selector>.<secret>`. Only the selector and an HMAC-SHA-256 of the secret

@@ -7,7 +7,7 @@
 	visible. Opening the panel marks the displayed entries as seen.
 -->
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { t } from '$lib/i18n';
 	import type { CurrentUser } from '$lib/stores/auth';
 	import {
@@ -43,6 +43,8 @@
 	let triggerElement = $state<HTMLButtonElement | null>(null);
 	let panelElement = $state<HTMLDivElement | null>(null);
 	let now = $state(new Date());
+	/** Viewport y for the panel below `md`, where it is viewport-fixed (see markup). */
+	let panelTop = $state(0);
 
 	function refresh() {
 		if (!isAdmin) return;
@@ -50,8 +52,13 @@
 		void feed.load();
 	}
 
+	// Load as soon as the caller is known to be an Admin. On a cold start the auth
+	// store resolves after mount, so a mount-time-only fetch would wait a full poll.
+	$effect(() => {
+		if (isAdmin) untrack(() => refresh());
+	});
+
 	onMount(() => {
-		refresh();
 		const timer = setInterval(() => {
 			if (document.visibilityState === 'visible') refresh();
 		}, pollIntervalMs);
@@ -59,6 +66,7 @@
 	});
 
 	async function openPanel() {
+		panelTop = (triggerElement?.getBoundingClientRect().bottom ?? 0) + 8;
 		isOpen = true;
 		now = new Date();
 		await tick();
@@ -135,8 +143,8 @@
 				tabindex="-1"
 				role="region"
 				aria-label={t('notifications.title')}
-				style="z-index: var(--z-popover);"
-				class="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-neutral-200/70 bg-white/95 p-2 shadow-xl backdrop-blur-md focus:outline-none dark:border-neutral-800/70 dark:bg-neutral-950/95"
+				style="z-index: var(--z-popover); --bell-panel-top: {panelTop}px;"
+				class="fixed inset-x-4 top-[var(--bell-panel-top)] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-80 origin-top-right rounded-2xl border border-neutral-200/70 bg-white/95 p-2 shadow-xl backdrop-blur-md focus:outline-none dark:border-neutral-800/70 dark:bg-neutral-950/95"
 			>
 				<h2
 					class="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400"
@@ -157,7 +165,11 @@
 							{t('notifications.retry')}
 						</button>
 					</div>
-				{:else if feed.loaded && feed.items.length === 0}
+				{:else if !feed.loaded}
+					<p class="px-3 py-2 text-sm text-neutral-600 dark:text-neutral-400" role="status">
+						{t('common.states.loading')}
+					</p>
+				{:else if feed.items.length === 0}
 					<p class="px-3 py-2 text-sm text-neutral-600 dark:text-neutral-400">
 						{t('notifications.empty')}
 					</p>
@@ -178,7 +190,7 @@
 									></span>
 									<span class="min-w-0 flex-1">
 										<span
-											class="block truncate text-neutral-900 dark:text-neutral-100"
+											class="block break-words line-clamp-2 text-neutral-900 dark:text-neutral-100"
 											class:font-semibold={item.unread}
 										>
 											{entryTitle(item)}

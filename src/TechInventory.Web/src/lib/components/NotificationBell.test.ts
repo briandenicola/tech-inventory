@@ -75,6 +75,31 @@ describe('NotificationBell', () => {
 		expect(mocks.list).not.toHaveBeenCalled();
 	});
 
+	it('loads as soon as the user resolves to Admin after mount (cold start)', async () => {
+		// Regression: the auth store resolves after the layout mounts, so a
+		// mount-only fetch left the badge empty until the first 60 s poll.
+		const { rerender } = render(NotificationBell, { props: { currentUser: null } });
+		expect(mocks.list).not.toHaveBeenCalled();
+
+		await rerender({ currentUser: makeUser('Admin') });
+
+		expect(await screen.findByTestId('notification-badge')).toHaveTextContent('1');
+		expect(mocks.list).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows a loading state until the first response arrives', async () => {
+		let resolve: (value: unknown) => void = () => {};
+		mocks.list.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+		const user = userEvent.setup();
+		render(NotificationBell, { props: { currentUser: makeUser('Admin') } });
+
+		await user.click(screen.getByRole('button', { name: 'Notifications' }));
+		expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+
+		resolve(feed([shaver], 1));
+		expect(await screen.findByText('Braun Series 9 Pro Electric Shaver added')).toBeInTheDocument();
+	});
+
 	it('loads on mount and shows the unread count in the badge and the label', async () => {
 		render(NotificationBell, { props: { currentUser: makeUser('Admin') } });
 

@@ -38,7 +38,17 @@ public sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEven
         builder.Property(entity => entity.Timestamp)
             .IsRequired();
 
+        // Spec 008: null on rows written before the channel was recorded.
+        builder.Property(entity => entity.Channel);
+
+        builder.Property(entity => entity.ApiKeySelector)
+            .HasMaxLength(AuditEvent.ApiKeySelectorMaxLength);
+
         builder.HasIndex(entity => new { entity.EntityType, entity.EntityId, entity.Timestamp });
+
+        // Spec 008 §4.3: the notification feed filters on exactly these columns. Without
+        // this index every bell poll scans the append-only, never-pruned audit table.
+        builder.HasIndex(entity => new { entity.Channel, entity.EntityType, entity.Action });
         builder.HasIndex(entity => entity.Timestamp);
     }
 }

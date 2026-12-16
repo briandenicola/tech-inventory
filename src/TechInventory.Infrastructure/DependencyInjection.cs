@@ -22,6 +22,7 @@ public static class DependencyInjection
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddScoped<ICurrentUserService, SystemCurrentUserService>();
+        services.AddScoped<IRequestOriginAccessor, SystemRequestOriginAccessor>();
         services.AddScoped<AuditSaveChangesInterceptor>();
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IImportBatchRepository, ImportBatchRepository>();
         services.AddScoped<ILocalUserRepository, LocalUserRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
 
         // #149 / ADR 0003 — API key verification. The pepper is a required deployment
         // secret: ValidateOnStart turns a missing, malformed, short, or reused value into

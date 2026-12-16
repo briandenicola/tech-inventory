@@ -3417,6 +3417,102 @@ paths:
             text/json:
               schema:
                 $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notifications:
+    get:
+      tags:
+        - Notifications
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int32
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            format: int32
+            default: 25
+      responses:
+        '200':
+          description: OK
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/NotificationFeedResponse'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationFeedResponse'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/NotificationFeedResponse'
+        '400':
+          description: Bad Request
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/notifications/seen:
+    post:
+      tags:
+        - Notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkNotificationsSeenRequest'
+          text/json:
+            schema:
+              $ref: '#/components/schemas/MarkNotificationsSeenRequest'
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/MarkNotificationsSeenRequest'
+      responses:
+        '204':
+          description: No Content
+        '400':
+          description: Bad Request
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '403':
+          description: Forbidden
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
   /api/v1/owners:
     get:
       tags:
@@ -5735,6 +5831,13 @@ components:
         - Storage
         - External
       type: string
+    MarkNotificationsSeenRequest:
+      type: object
+      properties:
+        seenThrough:
+          type: string
+          format: date-time
+      additionalProperties: false
     McpSettingsResponse:
       type: object
       properties:
@@ -5848,6 +5951,59 @@ components:
         pageSize:
           type: integer
           format: int32
+      additionalProperties: false
+    NotificationFeedResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResponse'
+          nullable: true
+        unreadCount:
+          type: integer
+          format: int32
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+        totalCount:
+          type: integer
+          format: int32
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+      additionalProperties: false
+    NotificationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        action:
+          type: string
+          nullable: true
+        channel:
+          type: string
+          nullable: true
+        deviceId:
+          type: string
+          format: uuid
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        apiKeyName:
+          type: string
+          nullable: true
+        unread:
+          type: boolean
       additionalProperties: false
     OwnerResponse:
       type: object

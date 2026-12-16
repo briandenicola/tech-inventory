@@ -23,7 +23,9 @@ public sealed class AuditEvent
         AuditAction action,
         DateTimeOffset timestamp,
         string beforePayload,
-        string afterPayload)
+        string afterPayload,
+        AuditChannel? channel = null,
+        string? apiKeySelector = null)
     {
         Id = Guard.AgainstDefault(id, nameof(id));
         Actor = Guard.AgainstNullOrWhiteSpace(actor, nameof(actor), 256);
@@ -33,10 +35,20 @@ public sealed class AuditEvent
         Timestamp = ValidateTimestamp(timestamp);
         BeforePayload = ValidatePayload(beforePayload, nameof(beforePayload));
         AfterPayload = ValidatePayload(afterPayload, nameof(afterPayload));
+        (Channel, ApiKeySelector) = ValidateChannel(channel, apiKeySelector);
     }
 
-    public AuditEvent(Guid id, string actor, string entityType, string entityId, AuditAction action, string beforePayload, string afterPayload)
-        : this(id, actor, entityType, entityId, action, DateTimeOffset.UtcNow, beforePayload, afterPayload)
+    public AuditEvent(
+        Guid id,
+        string actor,
+        string entityType,
+        string entityId,
+        AuditAction action,
+        string beforePayload,
+        string afterPayload,
+        AuditChannel? channel = null,
+        string? apiKeySelector = null)
+        : this(id, actor, entityType, entityId, action, DateTimeOffset.UtcNow, beforePayload, afterPayload, channel, apiKeySelector)
     {
     }
 
@@ -56,6 +68,20 @@ public sealed class AuditEvent
 
     public string AfterPayload { get; private set; }
 
+    /// <summary>
+    /// How the mutation arrived (spec 008). <see langword="null"/> only on rows written
+    /// before the channel was recorded.
+    /// </summary>
+    public AuditChannel? Channel { get; private set; }
+
+    /// <summary>
+    /// Selector of the API key that made the change; set exactly when
+    /// <see cref="Channel"/> is <see cref="AuditChannel.Api"/> or <see cref="AuditChannel.Mcp"/>.
+    /// </summary>
+    public string? ApiKeySelector { get; private set; }
+
+    public const int ApiKeySelectorMaxLength = 64;
+
     private static DateTimeOffset ValidateTimestamp(DateTimeOffset timestamp)
     {
         if (timestamp == default)
@@ -64,6 +90,27 @@ public sealed class AuditEvent
         }
 
         return timestamp;
+    }
+
+    private static (AuditChannel? Channel, string? Selector) ValidateChannel(AuditChannel? channel, string? apiKeySelector)
+    {
+        if (channel.HasValue && !Enum.IsDefined(channel.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(channel), "channel is not a defined AuditChannel.");
+        }
+
+        var viaApiKey = channel is AuditChannel.Api or AuditChannel.Mcp;
+        if (viaApiKey)
+        {
+            return (channel, Guard.AgainstNullOrWhiteSpace(apiKeySelector, nameof(apiKeySelector), ApiKeySelectorMaxLength));
+        }
+
+        if (apiKeySelector is not null)
+        {
+            throw new ArgumentException("apiKeySelector is only allowed for the Api and Mcp channels.", nameof(apiKeySelector));
+        }
+
+        return (channel, null);
     }
 
     private static string ValidatePayload(string payload, string paramName)

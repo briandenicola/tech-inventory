@@ -39,7 +39,7 @@ internal static class ContractReflectionAssertions
            ?? throw new XunitException($"{type.FullName} should expose a public constructor.");
 
     public static object CreateAuditEvent(Type auditEventType)
-        => CreateInstance(RequirePrimaryConstructor(auditEventType), AuditSamples);
+        => CreateInstance(RequirePrimaryConstructor(auditEventType), AuditSamples, ("apiKeySelector", null));
 
     public static object CreateInstance(ConstructorInfo constructor, AuditContractSamples samples, params (string ParameterName, object? Value)[] overrides)
     {

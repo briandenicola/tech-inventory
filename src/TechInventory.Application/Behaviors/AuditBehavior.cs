@@ -13,7 +13,8 @@ public sealed class AuditBehavior<TRequest, TResponse>(
     IAuditEventRepository auditEventRepository,
     IUnitOfWork unitOfWork,
     IAuditContext auditContext,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    IRequestOriginAccessor requestOriginAccessor)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
     where TResponse : Result
@@ -23,6 +24,7 @@ public sealed class AuditBehavior<TRequest, TResponse>(
     private readonly IUnitOfWork _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     private readonly IAuditContext _auditContext = auditContext ?? throw new ArgumentNullException(nameof(auditContext));
     private readonly ICurrentUserService _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
+    private readonly IRequestOriginAccessor _requestOriginAccessor = requestOriginAccessor ?? throw new ArgumentNullException(nameof(requestOriginAccessor));
 
     public async Task<TResponse> Handle(
         TRequest request,
@@ -42,6 +44,9 @@ public sealed class AuditBehavior<TRequest, TResponse>(
                 return response;
             }
 
+            // Spec 008 §4.2: one origin per request, stamped on every entry it produced.
+            var origin = _requestOriginAccessor.GetCurrentOrigin();
+
             foreach (var entry in _auditContext.Entries)
             {
                 var auditEvent = new AuditEvent(
@@ -51,7 +56,9 @@ public sealed class AuditBehavior<TRequest, TResponse>(
                     entry.EntityId,
                     entry.Action,
                     JsonSerializer.Serialize(entry.BeforePayload, SerializerOptions),
-                    JsonSerializer.Serialize(entry.AfterPayload ?? request, SerializerOptions));
+                    JsonSerializer.Serialize(entry.AfterPayload ?? request, SerializerOptions),
+                    origin.Channel,
+                    origin.ApiKeySelector);
 
                 var appendResult = await _auditEventRepository.AppendAsync(auditEvent, cancellationToken).ConfigureAwait(false);
                 if (appendResult.IsFailure)

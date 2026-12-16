@@ -21,7 +21,7 @@ public sealed class AuditBehaviorTests
         var unitOfWork = Substitute.For<IUnitOfWork>();
         var currentUserService = Substitute.For<ICurrentUserService>();
         var auditContext = new AuditContext();
-        var behavior = new AuditBehavior<AuditedCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService);
+        var behavior = new AuditBehavior<AuditedCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService, SystemOrigin());
         var entityId = Guid.NewGuid();
         var request = new AuditedCommand(entityId, "Family Laptop");
 
@@ -61,7 +61,7 @@ public sealed class AuditBehaviorTests
         var unitOfWork = Substitute.For<IUnitOfWork>();
         var currentUserService = Substitute.For<ICurrentUserService>();
         var auditContext = new AuditContext();
-        var behavior = new AuditBehavior<AuditedCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService);
+        var behavior = new AuditBehavior<AuditedCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService, SystemOrigin());
         var failure = Result<Guid>.Failure(new Error("Conflict", "The device could not be updated."));
 
         var result = await behavior.Handle(
@@ -82,7 +82,7 @@ public sealed class AuditBehaviorTests
         var unitOfWork = Substitute.For<IUnitOfWork>();
         var currentUserService = Substitute.For<ICurrentUserService>();
         var auditContext = new AuditContext();
-        var behavior = new AuditBehavior<NonAuditableCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService);
+        var behavior = new AuditBehavior<NonAuditableCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService, SystemOrigin());
         var expected = Result<Guid>.Success(Guid.NewGuid());
 
         var result = await behavior.Handle(
@@ -93,6 +93,51 @@ public sealed class AuditBehaviorTests
         result.Should().BeSameAs(expected);
         await auditRepository.DidNotReceiveWithAnyArgs().AppendAsync(default!, default);
         await unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Theory]
+    [InlineData(AuditChannel.Api, "sel-api")]
+    [InlineData(AuditChannel.Mcp, "sel-mcp")]
+    [InlineData(AuditChannel.Ui, null)]
+    [InlineData(AuditChannel.System, null)]
+    public async Task Handle_StampsTheRequestOriginOnEveryAuditEvent(AuditChannel channel, string? selector)
+    {
+        // Spec 008 §4.2 / AC-1, AC-2.
+        var auditRepository = Substitute.For<IAuditEventRepository>();
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        var currentUserService = Substitute.For<ICurrentUserService>();
+        var originAccessor = Substitute.For<IRequestOriginAccessor>();
+        originAccessor.GetCurrentOrigin().Returns(new RequestOrigin(channel, selector));
+        currentUserService.GetCurrentUserId().Returns("owner-1");
+        auditRepository
+            .AppendAsync(Arg.Any<AuditEvent>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo => Result<AuditEvent>.Success(callInfo.Arg<AuditEvent>()));
+        var auditContext = new AuditContext();
+        var behavior = new AuditBehavior<AuditedCommand, Result<Guid>>(auditRepository, unitOfWork, auditContext, currentUserService, originAccessor);
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+
+        await behavior.Handle(
+            new AuditedCommand(first, "Bulk"),
+            _ =>
+            {
+                auditContext.Add(new AuditContextEntry("Device", first.ToString(), AuditAction.Deleted));
+                auditContext.Add(new AuditContextEntry("Device", second.ToString(), AuditAction.Deleted));
+                return Task.FromResult(Result<Guid>.Success(first));
+            },
+            CancellationToken.None);
+
+        await auditRepository.Received(2).AppendAsync(
+            Arg.Is<AuditEvent>(auditEvent => auditEvent.Channel == channel && auditEvent.ApiKeySelector == selector),
+            Arg.Any<CancellationToken>());
+        originAccessor.Received(1).GetCurrentOrigin();
+    }
+
+    private static IRequestOriginAccessor SystemOrigin()
+    {
+        var accessor = Substitute.For<IRequestOriginAccessor>();
+        accessor.GetCurrentOrigin().Returns(RequestOrigin.System);
+        return accessor;
     }
 
     private sealed record AuditedCommand(Guid Id, string Name) : IRequest<Result<Guid>>, IAuditable;

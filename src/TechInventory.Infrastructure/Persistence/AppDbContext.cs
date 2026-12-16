@@ -39,6 +39,8 @@ public sealed class AppDbContext(
 
     public DbSet<LocalUser> LocalUsers => Set<LocalUser>();
 
+    public DbSet<NotificationReadMarker> NotificationReadMarkers => Set<NotificationReadMarker>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         base.OnConfiguring(optionsBuilder);

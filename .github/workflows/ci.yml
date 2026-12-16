@@ -44,6 +44,9 @@ jobs:
         uses: arduino/setup-task@v3
         with:
           version: '3.x'
+          # Resolving '3.x' calls the GitHub API; unauthenticated, that shares the
+          # runner IP's 60/h limit and has failed CI with "API rate limit exceeded".
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Restore dependencies (incl. pinned gitleaks)
         # `task restore` is the clean-checkout contract (docs/prd.md §7.5.5)

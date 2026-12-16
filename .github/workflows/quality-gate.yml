@@ -33,7 +33,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pnpm-
       - uses: arduino/setup-task@v3
-        with: { version: '3.x' }
+        # Resolving '3.x' calls the GitHub API; unauthenticated, that shares the
+        # runner IP's 60/h limit and has failed CI with "API rate limit exceeded".
+        with: { version: '3.x', repo-token: '${{ secrets.GITHUB_TOKEN }}' }
       # openapi drift comparison parses the freshly-exported document, which
       # OpenApiYamlWriter emits as real YAML — PyYAML is required to read it.
       - run: python3 -m pip install --quiet --disable-pip-version-check pyyaml

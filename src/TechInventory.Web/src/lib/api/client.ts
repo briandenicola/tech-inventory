@@ -116,7 +116,8 @@ export function setApiConfig(config: Partial<ApiClientConfig>): void {
  */
 async function apiFetch<TResponse>(
 	path: string,
-	options: RequestInit = {}
+	options: RequestInit = {},
+	{ anonymous = false }: { anonymous?: boolean } = {}
 ): Promise<TResponse> {
 	const url = `${clientConfig.baseUrl}${path}`;
 	// FormData uploads must NOT carry an explicit Content-Type — the browser
@@ -130,7 +131,10 @@ async function apiFetch<TResponse>(
 	};
 
 	// T05: Inject auth header (Bearer token) from MSAL.js before every API call
-	if (clientConfig.getAuthToken) {
+	// Anonymous endpoints skip the token provider entirely: with no local token it
+	// falls through to MSAL, whose silent SSO waits on Entra. For the break-glass
+	// local login that wait is exactly the outage the fallback exists for.
+	if (clientConfig.getAuthToken && !anonymous) {
 		const token = await clientConfig.getAuthToken();
 		if (token) {
 			headers['Authorization'] = `Bearer ${token}`;
@@ -721,7 +725,8 @@ export const localAuth = {
 	login: async (body: { username: string; password: string }) =>
 		apiFetch<PostResponse<paths['/api/v1/auth/local/login']>>(
 			`/api/v1/auth/local/login`,
-			{ method: 'POST', body: JSON.stringify(body) }
+			{ method: 'POST', body: JSON.stringify(body) },
+			{ anonymous: true }
 		),
 
 	changePassword: async (body: { currentPassword: string; newPassword: string }) =>

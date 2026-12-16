@@ -20,6 +20,14 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@sveltejs/adapter-static"
         update-types: ["version-update:semver-major"]
+      # vitest majors must move in lockstep with @vitest/* (vitest 5 peers on
+      # @vitest/ui at the exact same version) and with vitest-axe and
+      # @testing-library/svelte peer ranges; a lone vitest bump leaves them
+      # mismatched. Upgrade the test toolchain deliberately.
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         update-types: [minor, patch]

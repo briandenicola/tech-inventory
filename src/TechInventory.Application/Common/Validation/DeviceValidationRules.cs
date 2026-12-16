@@ -6,6 +6,28 @@ namespace TechInventory.Application.Common.Validation;
 
 internal static class DeviceValidationRules
 {
+    public const string ProductUrlMessage = "ProductUrl must be a single absolute http or https URL.";
+
+    /// <summary>
+    /// A product URL is one absolute http(s) URL with no whitespace inside it.
+    /// <see cref="Uri.TryCreate(string, UriKind, out Uri)"/> alone accepts
+    /// "https://a/x https://a/x" (it escapes the space into the path) and
+    /// "javascript:…", which the web client renders as a link.
+    /// </summary>
+    /// <remarks>
+    /// Enforced on writes only. <c>Device</c>'s constructor is also EF's
+    /// materialisation path, so tightening it there would make rows stored
+    /// before this rule throw on read.
+    /// </remarks>
+    public static bool IsValidProductUrl(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        var trimmed = url.Trim();
+        return !trimmed.Any(char.IsWhiteSpace)
+            && Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
     private static readonly System.Text.RegularExpressions.Regex MacAddressRegex = new(@"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     public static void ApplySharedDeviceRules<T>(
@@ -130,8 +152,8 @@ internal static class DeviceValidationRules
 
         validator.RuleFor(productUrlExpression)
             .MaximumLength(500)
-            .Must(url => string.IsNullOrWhiteSpace(url) || Uri.TryCreate(url, UriKind.Absolute, out _))
-            .WithMessage("ProductUrl must be a valid absolute URI.");
+            .Must(url => string.IsNullOrWhiteSpace(url) || IsValidProductUrl(url))
+            .WithMessage(ProductUrlMessage);
 
         validator.RuleFor(versionExpression)
             .MaximumLength(50);

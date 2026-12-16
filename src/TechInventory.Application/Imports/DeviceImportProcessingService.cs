@@ -409,9 +409,9 @@ internal sealed class DeviceImportProcessingService(
             return null;
         }
 
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var parsedUri) || (parsedUri.Scheme != "http" && parsedUri.Scheme != "https"))
+        if (!DeviceValidationRules.IsValidProductUrl(url))
         {
-            errors.Add(new ImportFieldError(ImportFieldNames.ProductUrl, $"URL '{url}' is not a valid absolute HTTP/HTTPS URL."));
+            errors.Add(new ImportFieldError(ImportFieldNames.ProductUrl, $"URL '{url}' is not a single absolute HTTP/HTTPS URL."));
             return null;
         }
 

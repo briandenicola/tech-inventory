@@ -53,6 +53,27 @@ public sealed class ImportsControllerTests(IntegrationTestFactory<ImportsControl
         CountRows(payload, "invalidRows", "invalid").Should().BeGreaterThan(0);
     }
 
+    // A doubled URL ("a b") passes Uri.TryCreate, which escapes the space; import
+    // shares the API's single-http(s)-URL rule.
+    [Fact]
+    public async Task PreviewImport_WhenProductUrlIsDoubled_ReturnsInvalidRow()
+    {
+        await ResetDatabaseAsync();
+        using var client = CreateClient();
+        var csv = string.Join(
+            Environment.NewLine,
+            "Title,Brand,Model,Serial Number,Category,Owner,Location,Purchase Date,Purchase Price,Status,Notes,Product Url",
+            "Shaver,Existing Brand,Series 9,SN-300,Existing Category,Existing Owner,Existing Location,2024-05-01,299.99,Active,Bathroom,https://example.com/shaver https://example.com/shaver");
+        using var content = await CreateMultipartFileContentAsync("devices-doubled-url.csv", csv);
+
+        var response = await client.PostAsync("/api/v1/imports/preview", content);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var payload = await ReadJsonNodeAsync(response);
+        CountRows(payload, "invalidRows", "invalid").Should().Be(1);
+        payload.ToJsonString().Should().Contain("not a single absolute HTTP/HTTPS URL");
+    }
+
     [Fact]
     public async Task PreviewImport_WhenCsvReferencesMissingLookups_ReturnsLookupsToCreate()
     {

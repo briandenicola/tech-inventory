@@ -25,6 +25,7 @@
 		primaryNavItems
 	} from '$lib/navigation/appNav';
 	import AppDesktopConfigMenu from '$lib/components/AppDesktopConfigMenu.svelte';
+	import NotificationBell from '$lib/components/NotificationBell.svelte';
 	import { navIconPaths } from '$lib/navigation/navIcons';
 
 	let { children } = $props();
@@ -222,6 +223,9 @@
 
 			<!-- Right cluster: config menu + user menu + mobile hamburger -->
 			<div class="ml-auto flex flex-shrink-0 items-center gap-2">
+
+			<!-- Spec 008: Admin-only bell for devices created/deleted via API key or MCP. -->
+			<NotificationBell {currentUser} />
 
 			<!-- Desktop user menu — account-scoped only: Settings + Sign Out (#134) -->
 			<div class="relative hidden md:block">

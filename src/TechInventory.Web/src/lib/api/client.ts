@@ -763,6 +763,20 @@ export const mcpSettings = {
 			})
 };
 
+// Spec 008: Admin-only bell feed of device creates/deletes made through an API key or MCP.
+export const notifications = {
+	list: async (params?: paths['/api/v1/notifications']['get']['parameters']['query']) =>
+		apiFetch<GetResponse<paths['/api/v1/notifications']>>(
+			`/api/v1/notifications${buildQueryString(params)}`
+		),
+
+	markSeen: async (body: PostRequestBody<paths['/api/v1/notifications/seen']>) =>
+		apiFetch<void>(`/api/v1/notifications/seen`, {
+			method: 'POST',
+			body: JSON.stringify(body)
+		})
+};
+
 const api = {
 	devices,
 	brands,
@@ -778,6 +792,7 @@ const api = {
 	localAuth,
 	apiKeys,
 	mcpSettings,
+	notifications,
 	setApiConfig
 };
 

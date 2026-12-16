@@ -2,6 +2,8 @@
 
 **Spec**: [`spec.md`](spec.md) | **Plan**: [`plan.md`](plan.md)
 
+**Status**: T-001–T-016 implemented on `claude/notification-bell-backlog-179742993021095`; awaiting human review. Manual PWA items M-34/M-35 (T-015) are written but not yet run on a device.
+
 ## Wave 1 — API
 
 | Task | Depends | Description & acceptance |

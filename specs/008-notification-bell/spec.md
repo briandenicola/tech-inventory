@@ -98,11 +98,12 @@ and Application layers take no HTTP dependency (§2.2).
 
 - EF Core migration `AddAuditEventChannel`. It is additive: two nullable
   columns, and existing rows keep `NULL`.
-- Index `IX_AuditEvents_Channel_EntityType_Timestamp` on
-  `(Channel, EntityType, Timestamp DESC)`. Migration comment: *serves the
-  notification feed query (§5.1), which filters on channel and entity type
-  and orders by time; without it the query scans the append-only, unpruned
-  audit table* (§4.1).
+- Index `IX_AuditEvents_Channel_EntityType_Action` on
+  `(Channel, EntityType, Action)`. Migration comment: *serves the
+  notification feed query (§5.1), which filters on exactly these three
+  columns; without it the query scans the append-only, unpruned audit table*
+  (§4.1). Ordering by `Timestamp` happens in memory, because the SQLite
+  provider can't translate `DateTimeOffset` ordering (see plan §3).
 - New table `NotificationReadMarkers`:
   - `PrincipalId` (TEXT, PK, max 256). This is the value
     `ICurrentUserService.GetCurrentUserId()` returns, so it covers both Entra

@@ -17,7 +17,9 @@ public class AuditEventTests
             ("actorId", ContractReflectionAssertions.AuditSamples.Actor),
             ("beforePayload", ContractReflectionAssertions.AuditSamples.BeforeJson),
             ("afterPayload", ContractReflectionAssertions.AuditSamples.AfterJson),
-            ("action", AuditAction.Updated));
+            ("action", AuditAction.Updated),
+            // Spec 008: a selector is only valid with the Api/Mcp channels.
+            ("apiKeySelector", null));
 
         var actorProperty = ContractReflectionAssertions.RequireProperty(auditEventType, "ActorId", "Actor", "UserId", "User");
         var actionProperty = ContractReflectionAssertions.RequireProperty(auditEventType, "Action");
@@ -49,7 +51,9 @@ public class AuditEventTests
                 ContractReflectionAssertions.AuditSamples,
                 ("beforePayload", ContractReflectionAssertions.AuditSamples.BeforeJson),
                 ("afterPayload", ContractReflectionAssertions.AuditSamples.AfterJson),
-                ("action", AuditAction.Updated));
+                ("action", AuditAction.Updated),
+            // Spec 008: a selector is only valid with the Api/Mcp channels.
+            ("apiKeySelector", null));
         var afterConstruction = DateTimeOffset.UtcNow;
 
         var timestamp = timestampProperty.GetValue(auditEvent);

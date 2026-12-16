@@ -15,7 +15,7 @@ namespace TechInventory.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("TechInventory.Domain.Entities.ApiKey", b =>
                 {
@@ -104,10 +104,17 @@ namespace TechInventory.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32768)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ApiKeySelector")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BeforePayload")
                         .IsRequired()
                         .HasMaxLength(32768)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("Channel")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("EntityId")
                         .IsRequired()
@@ -126,6 +133,8 @@ namespace TechInventory.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Timestamp");
+
+                    b.HasIndex("Channel", "EntityType", "Action");
 
                     b.HasIndex("EntityType", "EntityId", "Timestamp");
 
@@ -619,6 +628,42 @@ namespace TechInventory.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Networks", (string)null);
+                });
+
+            modelBuilder.Entity("TechInventory.Domain.Entities.NotificationReadMarker", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("ModifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PrincipalId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrincipalId")
+                        .IsUnique();
+
+                    b.ToTable("NotificationReadMarkers", (string)null);
                 });
 
             modelBuilder.Entity("TechInventory.Domain.Entities.Owner", b =>

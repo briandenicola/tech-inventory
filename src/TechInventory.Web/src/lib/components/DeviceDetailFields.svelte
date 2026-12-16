@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n';
 	import type { components } from '$lib/api/generated/types';
 	import type { DeviceResponse } from '$lib/queries/devices.svelte';
+	import { safeProductHref } from '$lib/utils/productUrl';
 
 	type TagResponse = components['schemas']['TagResponse'];
 	type DetailField = {
@@ -104,7 +105,7 @@
 				key: 'productUrl',
 				label: t('devices.columns.productUrl'),
 				value: device.productUrl,
-				href: device.productUrl
+				href: safeProductHref(device.productUrl)
 			});
 		}
 		if (device.retiredDate) {

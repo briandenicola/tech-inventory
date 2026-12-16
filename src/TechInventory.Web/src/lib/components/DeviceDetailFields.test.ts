@@ -290,6 +290,16 @@ describe('DeviceDetailFields', () => {
 			}
 		});
 
+		it.each([
+			'https://example.com/shaver https://example.com/shaver',
+			'javascript:alert(1)'
+		])('shows a stored product URL that is not one http(s) URL as text, not a link: %j', (productUrl) => {
+			render(DeviceDetailFields, { props: { ...props, device: { ...device, productUrl } } });
+
+			expect(screen.getByText(productUrl)).toBeInTheDocument();
+			expect(screen.queryByRole('link', { name: productUrl })).not.toBeInTheDocument();
+		});
+
 		it('renders operatingSystem/version/ipAddress/macAddress/productUrl/purpose/notes terms when set', () => {
 			const fullDevice = {
 				...device,

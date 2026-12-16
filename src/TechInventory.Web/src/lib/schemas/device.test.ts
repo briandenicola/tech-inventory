@@ -552,3 +552,28 @@ describe('deviceUpdateSchema', () => {
 		expect(result.success).toBe(false);
 	});
 });
+
+// The API rejects anything but one absolute http(s) URL; the form must agree so
+// the user sees the error inline instead of a 400 on save.
+describe('productUrl', () => {
+	const base = {
+		name: 'Shaver',
+		categoryId: validCategoryId,
+		ownerId: validOwnerId,
+		locationId: validLocationId
+	};
+
+	it.each(['', 'https://example.com/shaver'])('accepts %j', (productUrl) => {
+		expect(deviceCreateSchema.safeParse({ ...base, productUrl }).success).toBe(true);
+	});
+
+	it.each([
+		'https://example.com/shaver https://example.com/shaver',
+		'javascript:alert(1)',
+		'ftp://example.com/manual.pdf'
+	])('rejects %j with a productUrl error', (productUrl) => {
+		const result = deviceCreateSchema.safeParse({ ...base, productUrl });
+		expect(result.success).toBe(false);
+		expect(result.error?.issues[0]?.path).toEqual(['productUrl']);
+	});
+});

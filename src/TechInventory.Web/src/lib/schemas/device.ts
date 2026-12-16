@@ -22,7 +22,7 @@
  * - operatingSystem: optional, max 100
  * - ipAddress: optional, max 45
  * - macAddress: optional, max 17
- * - productUrl: optional, max 500
+ * - productUrl: optional, max 500, one http(s) URL with no whitespace (matches the API)
  * - version: optional, max 50
  * - status: DeviceStatus enum, defaults to Active (F-D133: edit form must
  *   always send the device's current status — the API's UpdateDeviceRequest
@@ -33,6 +33,7 @@
  */
 
 import { z } from 'zod';
+import { isValidProductUrl } from '$lib/utils/productUrl';
 
 /** Mirrors the generated `DeviceStatus` OpenAPI enum (components['schemas']['DeviceStatus']). */
 export const deviceStatusValues = ['Active', 'Retired', 'Disposed', 'InRepair', 'Lent'] as const;
@@ -81,7 +82,12 @@ const deviceBaseSchema = z.object({
 		.or(z.literal('')),
 	ipAddress: z.string().max(45, 'IP address must be 45 characters or less').optional().or(z.literal('')),
 	macAddress: z.string().max(17, 'MAC address must be 17 characters or less').optional().or(z.literal('')),
-	productUrl: z.string().max(500, 'Product URL must be 500 characters or less').optional().or(z.literal('')),
+	productUrl: z
+		.string()
+		.max(500, 'Product URL must be 500 characters or less')
+		.refine((url) => url.trim() === '' || isValidProductUrl(url), 'Enter a single http or https URL')
+		.optional()
+		.or(z.literal('')),
 	version: z.string().max(50, 'Version must be 50 characters or less').optional().or(z.literal('')),
 	status: z.enum(deviceStatusValues).default('Active')
 });

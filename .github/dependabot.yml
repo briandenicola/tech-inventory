@@ -10,6 +10,16 @@ updates:
   - package-ecosystem: npm
     directory: "/src/TechInventory.Web"
     schedule: { interval: weekly }
+    # SvelteKit 3 is a breaking migration (config moves from svelte.config.js
+    # into the sveltekit() vite plugin; needs vite 8 + vite-plugin-svelte 7),
+    # and @vite-pwa/sveltekit / adapter-static@3 only support kit 2. An
+    # unattended major bump breaks check/test/build. Migrate deliberately.
+    # adapter-static@4 requires kit 3, so it is held back with it.
+    ignore:
+      - dependency-name: "@sveltejs/kit"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@sveltejs/adapter-static"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         update-types: [minor, patch]

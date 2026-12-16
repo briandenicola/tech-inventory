@@ -57,6 +57,10 @@ tasks:
   restore:
     desc: Restore .NET dependencies, pinned CLI tools (dotnet-ef), pnpm dependencies, and the pinned gitleaks binary check:security needs (specs/004-agentic-development-foundation, T105 revision · B-4)
     deps: [tools:gitleaks]
+    # Nearly every task lists restore as a dep; without `run: once` a single
+    # `task verify` re-ran it 13 times (dotnet tool restore + dotnet restore +
+    # pnpm install each time). Once per `task` invocation is enough.
+    run: once
     cmds:
       - dotnet tool restore
       - dotnet restore

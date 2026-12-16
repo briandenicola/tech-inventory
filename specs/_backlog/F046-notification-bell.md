@@ -1,6 +1,6 @@
 # F046: Notification Bell for Changes Made Outside the UI
 
-**Status**: backlog
+**Status**: promoted → [`specs/008-notification-bell/spec.md`](../008-notification-bell/spec.md)
 **Priority**: P2
 **Effort**: M
 **Value**: high
@@ -51,9 +51,9 @@ produce identical audit rows.
    - Its dropdown lists entries such as "Braun Series 9 Pro Electric Shaver
      **added** via API key `ti_ab12…`, 2 min ago".
    - A created device links to `/devices/{id}`.
-   - A deleted device has nothing to link to: show its name from the
-     audit `BeforePayload` snapshot (`DeleteDeviceCommand` is a hard
-     delete).
+   - A deleted device still links to its page: `DeleteDeviceCommand` is
+     a soft delete that sets `Status = Disposed`, so the row remains.
+     (An earlier draft of this item wrongly called it a hard delete.)
    - Opening the dropdown marks everything as seen.
    - Poll on focus or interval. No push or websockets in v1.
 
@@ -68,9 +68,9 @@ produce identical audit rows.
       (or `Mcp` under `/api/mcp`) and the key selector. Browser sessions
       record `Ui`.
 - [ ] Creating a device with an API key makes the bell badge show 1 for every
-      user. Creating one in the UI does not change the badge.
+      Admin. (v1 is Admin-only: constitution §5.7.) Creating one in the UI does not change the badge.
 - [ ] Deleting a device with an API key shows a "deleted" entry naming the
-      device. The device no longer exists.
+      device, linking to the disposed device.
 - [ ] Updates (any channel) and UI creates/deletes never appear.
 - [ ] Opening the bell clears the badge, and it stays cleared on another
       device for the same user.
@@ -108,8 +108,11 @@ produce identical audit rows.
   writer of `AuditEvent`.
 - `src/TechInventory.Api/Program.cs`: `app.MapMcp("/api/mcp")`.
 - `src/TechInventory.Application/Devices/Commands/DeleteDeviceCommand.cs`:
-  hard delete with `beforePayload` snapshot.
+  soft delete (`Status = Disposed`) with `beforePayload` snapshot.
 
 ## History
 - 2026-12-16: created from Brian's request. Scope: API and MCP writes only,
   creates and deletes only.
+- 2026-12-16: promoted to spec 008 with defaults: per-user marker, devices
+  only, one entry per device on bulk delete. v1 is limited to Admins
+  (constitution §5.7); the hard-delete claim is corrected.

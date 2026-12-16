@@ -1193,5 +1193,20 @@
 			"duplicateError": "A location with this name already exists.",
 			"createError": "Failed to create location."
 		}
+	},
+	"notifications": {
+		"bell": "Notifications",
+		"bellUnread": "Notifications, {count} unread",
+		"title": "Changes from API and MCP",
+		"empty": "No changes from API or MCP yet.",
+		"loadError": "Couldn't load notifications.",
+		"retry": "Try again",
+		"unread": "Unread",
+		"created": "{device} added",
+		"deleted": "{device} removed",
+		"viaApiKey": "via API key {key}",
+		"viaApi": "via API key",
+		"viaMcpKey": "via MCP ({key})",
+		"viaMcp": "via MCP"
 	}
 }
